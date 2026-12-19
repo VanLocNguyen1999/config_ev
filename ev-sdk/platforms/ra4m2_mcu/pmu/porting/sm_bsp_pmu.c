@@ -31,6 +31,22 @@ sm_hal_flash_t *g_pmu_flash;
 sm_hal_uart_t *g_pmu_uart;
 
 
+sm_hal_io_t *g_start_input;
+
+sm_hal_io_t *g_connect_state;
+
+sm_hal_io_t *g_cell_fail;
+sm_hal_io_t *g_cell_votage_ok;
+
+sm_hal_io_t *g_balance_state;
+sm_hal_io_t *g_balance;
+sm_hal_io_t *g_balance_finish;
+sm_hal_io_t *g_io_balance;
+
+sm_hal_io_t *g_charge_state;
+sm_hal_io_t *g_charge_finish;
+sm_hal_io_t *g_io_charge;
+
 sm_hal_io_t* sm_bsp_pmu_get_node_id1(){
     return g_io_out_nodeid_1;
 }
@@ -41,6 +57,51 @@ sm_hal_io_t* sm_bsp_pmu_get_node_id2(){
 
 sm_hal_io_t* sm_bsp_pmu_get_node_id3(){
     return g_io_out_nodeid_3;
+}
+
+uint8_t sm_bsp_pmu_get_start_input(){
+
+	return sm_hal_io_get_value(g_start_input) ;
+}
+int32_t sm_bsp_pmu_set_connect_state(uint8_t value){
+	return sm_hal_io_set_value(g_connect_state,value);
+}
+
+int32_t sm_bsp_pmu_set_cell_fail(uint8_t value){
+	return sm_hal_io_set_value(g_cell_fail,value);
+}
+
+int32_t sm_bsp_pmu_set_cell_votage_ok(uint8_t value){
+	return sm_hal_io_set_value(g_cell_votage_ok,value);
+}
+
+int32_t sm_bsp_pmu_set_balance_state(uint8_t value){
+	return sm_hal_io_set_value(g_balance_state,!value);
+}
+
+int32_t sm_bsp_pmu_set_start_state(uint8_t value){
+	return sm_hal_io_set_value(g_balance_finish,value);
+}
+
+int32_t sm_bsp_pmu_set_balance(uint8_t value){
+	return sm_hal_io_set_value(g_io_balance,value);
+}
+
+
+int32_t sm_bsp_pmu_set_balance_proc(uint8_t value){
+	return sm_hal_io_set_value(g_balance,value);
+}
+
+int32_t sm_bsp_pmu_set_charge_state(uint8_t value){
+	return sm_hal_io_set_value(g_charge_state,value);
+}
+
+int32_t sm_bsp_pmu_set_charge_finish(uint8_t value){
+	return sm_hal_io_set_value(g_charge_finish,value);
+}
+
+int32_t sm_bsp_pmu_set_charge(uint8_t value){
+	return sm_hal_io_set_value(g_io_charge,value);
 }
 
 sm_hal_timer_agt_t* sm_bsp_pmu_get_timer_agt(int32_t _timer){
@@ -93,26 +154,48 @@ static void bsp_io_init(){
 
     /* OUTPUT */
 
-    g_io_out_nodeid_1   = sm_hal_io_init(NodeID1);
-    sm_hal_io_open(g_io_out_nodeid_1, SM_HAL_IO_OUTPUT);
-    sm_hal_io_set_value(g_io_out_nodeid_1, 0);
+    g_start_input   = sm_hal_io_init(start_input);
+    sm_hal_io_open(g_start_input, SM_HAL_IO_INPUT);
 
-    g_io_out_nodeid_2   = sm_hal_io_init(NodeID2);
-    sm_hal_io_open(g_io_out_nodeid_2, SM_HAL_IO_OUTPUT);
-    sm_hal_io_set_value(g_io_out_nodeid_2, 0);
+    g_connect_state   = sm_hal_io_init(connect_state);
+    sm_hal_io_open(g_connect_state, SM_HAL_IO_OUTPUT);
+    sm_hal_io_set_value(g_connect_state, 0);
 
-    g_io_out_nodeid_3   = sm_hal_io_init(NodeID3);
-    sm_hal_io_open(g_io_out_nodeid_3, SM_HAL_IO_OUTPUT);
-    sm_hal_io_set_value(g_io_out_nodeid_3, 0);
+    g_cell_fail   = sm_hal_io_init(cell_fail);
+    sm_hal_io_open(g_cell_fail, SM_HAL_IO_OUTPUT);
+    sm_hal_io_set_value(g_cell_fail, 0);
 //
-    g_io_out_12v_en = sm_hal_io_init(OUT_12V_ENABLE);
-    sm_hal_io_open(g_io_out_12v_en, SM_HAL_IO_OUTPUT);
-    sm_hal_io_set_value(g_io_out_12v_en, 1);
-//    R_IOPORT_PinWrite(&g_ioport_ctrl, BSP_IO_PORT_01_PIN_00, 1);
+    g_cell_votage_ok = sm_hal_io_init(cell_vol_ok);
+    sm_hal_io_open(g_cell_votage_ok, SM_HAL_IO_OUTPUT);
+    sm_hal_io_set_value(g_cell_votage_ok, 0);
+//
+    g_balance_state = sm_hal_io_init(balance_state);
+    sm_hal_io_open(g_balance_state, SM_HAL_IO_OUTPUT);
+    sm_hal_io_set_value(g_balance_state, 1);
 
-    g_io_out_can_mode = sm_hal_io_init(CAN_MODE);
-    sm_hal_io_open(g_io_out_can_mode, SM_HAL_IO_OUTPUT);
-    sm_hal_io_set_value(g_io_out_can_mode, 0);
+    g_balance_finish = sm_hal_io_init(balance_finish);
+    sm_hal_io_open(g_balance_finish, SM_HAL_IO_OUTPUT);
+    sm_hal_io_set_value(g_balance_finish, 0);
+
+    g_balance = sm_hal_io_init(cell_vol_balance);
+    sm_hal_io_open(cell_vol_balance, SM_HAL_IO_OUTPUT);
+    sm_hal_io_set_value(cell_vol_balance, 0);
+
+    g_io_balance = sm_hal_io_init(relay_balance);
+    sm_hal_io_open(g_io_balance, SM_HAL_IO_OUTPUT);
+    sm_hal_io_set_value(g_io_balance, 0);
+ //
+    g_charge_state = sm_hal_io_init(charge_state);
+    sm_hal_io_open(g_charge_state, SM_HAL_IO_OUTPUT);
+    sm_hal_io_set_value(g_charge_state, 0);
+
+    g_charge_finish = sm_hal_io_init(charge_finish);
+    sm_hal_io_open(g_charge_finish, SM_HAL_IO_OUTPUT);
+    sm_hal_io_set_value(g_charge_finish, 0);
+
+    g_io_charge = sm_hal_io_init(relay_charge);
+    sm_hal_io_open(g_io_charge, SM_HAL_IO_OUTPUT);
+    sm_hal_io_set_value(g_io_charge, 0);
 }
 
 static void bsp_can_init(){
@@ -139,10 +222,28 @@ static void bsp_flash_init(){
 
 static void bsp_uart_init(){
 
-    g_pmu_uart = sm_hal_uart_init(&g_io_uart, 115200, 1, 8);
+    g_pmu_uart = sm_hal_uart_init(&g_io_uart, 9600, 1, 8);
     sm_hal_uart_open(g_pmu_uart);
 }
+void uart_callback(uart_callback_args_t *p_args){
 
+    switch (p_args->event){
+        case UART_EVENT_RX_COMPLETE:    ///< Receive complete event
+            break;
+        case UART_EVENT_TX_COMPLETE:    ///< Transmit complete event
+            sm_hal_uart_tx_irq(g_pmu_uart, (uint8_t)p_args->data);
+            break;
+        case UART_EVENT_RX_CHAR:        ///< Character received
+            sm_hal_uart_rx_irq(g_pmu_uart, (uint8_t)p_args->data);
+            break;
+        case UART_EVENT_ERR_PARITY:     ///< Parity error event
+        case UART_EVENT_ERR_FRAMING:    ///< Mode fault error event
+        case UART_EVENT_ERR_OVERFLOW:   ///< FIFO Overflow error event
+        case UART_EVENT_BREAK_DETECT:   ///< Break detect error event
+        case UART_EVENT_TX_DATA_EMPTY:  ///< Last byte is transmitting, ready for more data
+            break;
+    }
+}
 sm_hal_can_t* sm_bsp_pmu_get_can_port(){
 	return g_pmu_can;
 }

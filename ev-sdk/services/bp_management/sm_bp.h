@@ -139,6 +139,7 @@ static inline int32_t sm_bp_remove_bp_from_list(void *_list, void *_bp) {
     }
     return -2;
 }
+
 #ifdef __cplusplus
 }
 #endif

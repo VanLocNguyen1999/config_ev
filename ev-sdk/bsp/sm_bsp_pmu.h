@@ -49,4 +49,21 @@ void sm_bsp_pmu_timer_4_set_callback            (void* _fn, void* _arg);
 
 sm_hal_timer_agt_t* sm_bsp_pmu_get_timer_agt    (int32_t _timer);
 sm_hal_timer_t* sm_bsp_pmu_get_timer            (int32_t _timer);
+
+
+uint8_t sm_bsp_pmu_get_start_input();
+int32_t sm_bsp_pmu_set_connect_state(uint8_t value);
+
+int32_t sm_bsp_pmu_set_cell_fail(uint8_t value);
+int32_t sm_bsp_pmu_set_cell_votage_ok(uint8_t value);
+
+int32_t sm_bsp_pmu_set_balance_state(uint8_t value);
+
+int32_t sm_bsp_pmu_set_start_state(uint8_t value);
+
+int32_t sm_bsp_pmu_set_balance(uint8_t value);
+int32_t sm_bsp_pmu_set_charge_state(uint8_t value);
+int32_t sm_bsp_pmu_set_balance_proc(uint8_t value);
+int32_t sm_bsp_pmu_set_charge_finish(uint8_t value);
+int32_t sm_bsp_pmu_set_charge(uint8_t value);
 #endif //EV_SDK_SM_BSP_PMU_H

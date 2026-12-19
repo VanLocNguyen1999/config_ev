@@ -23,11 +23,11 @@ enum {
 };
 
 enum {
-    IN_12V_DET = 0,
+    IN_START = 0,
     IN_NUMBER
 };
 enum {
-    OUT_12V_ACT= 0,
+    OUT_CONN_STATE= 0,
     OUT_NUMBER
 };
 #define IO_SIGNAL   IO_EMERGENCY
@@ -54,8 +54,15 @@ enum {
 typedef void (*sm_sv_io_event_cb_fn_t)(uint8_t, uint8_t, void*);
 
 typedef struct sm_sv_io_if {
-    int32_t (*in_12v_det_fn_t)();
-    int32_t (*out_actice_12V_fn_t)(uint8_t);
+    int32_t (*in_start_fn_t)();
+    int32_t (*out_conn_state_fn_t)(uint8_t);
+    int32_t (*out_cell_fail_fn_t)(uint8_t);
+    int32_t (*out_cell_votage_ok_fn_t)(uint8_t);
+    int32_t (*out_balance_state_fn_t)(uint8_t);
+    int32_t (*out_balance_ctl_fn_t)(uint8_t);
+    int32_t (*out_charge_state_fn_t)(uint8_t);
+    int32_t (*out_charge_finish_fn_t)(uint8_t);
+    int32_t (*out_charge_ctl_fn_t)(uint8_t);
 }sm_sv_io_if_t;
 
 typedef void sm_sv_io_t;

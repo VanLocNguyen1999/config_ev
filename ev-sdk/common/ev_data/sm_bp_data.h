@@ -49,7 +49,11 @@ typedef enum {
     BP_STT_OCD2     = 64,
     BP_STT_SCD      = 128
 }BP_STATUS;
-
+typedef enum {
+    BATTERY_TYPE_UNKNOWN = -1,
+    BATTERY_TYPE_SBP = 0,
+    BATTERY_TYPE_FBP = 1
+} BATTERY_TYPE;
 typedef struct sm_bp_data{
     char m_sn[BP_DEVICE_SN_SIZE];
     int32_t m_vol;
@@ -66,6 +70,8 @@ typedef struct sm_bp_data{
     uint8_t m_active_mode;
     uint8_t m_block_mode;
     uint16_t m_cycle_decimal;
+
+    BATTERY_TYPE m_type;
 
     char m_version[BP_VERSION_SIZE];
     char m_assignedSn[BP_DEVICE_SN_SIZE];

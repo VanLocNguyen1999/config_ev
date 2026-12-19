@@ -29,6 +29,7 @@ typedef struct {
 
     sm_bp_retain_t* m_bp_retain;
 
+    sm_bp_check_t* m_bp_check;
     sm_bp_cmd_t m_cmds[BP_CMD_QUEUE_SIZE];
     uint8_t m_cmd_head;
     uint8_t m_cmd_tail;
@@ -175,40 +176,47 @@ static void sm_bp_co_update_data_callback(int32_t _id, const sm_bp_data_t* _data
     if(!bp_service){
         return;
     }
-
-    if(!bp_service->m_auth){ // NOT master
-        if(!bp_service->m_bps[_id].m_is_connected && bp_service->m_bps[_id].m_data.m_soc >= 0){
-            bp_service->m_bps[_id].m_is_connected = 1;
-            elapsed_timer_reset(&bp_service->m_bps[_id].m_timeout);
-            for(int index = 0; index < SM_SV_BP_EVENT_CB_MAX; index++){
-                if(bp_service->m_event_handlers[index].m_event_cb && bp_service->m_event_handlers[index].m_event_cb->on_bp_connected){
-                    bp_service->m_event_handlers[index].m_event_cb->on_bp_connected(_id,
-                                                                                    NULL,
-                                                                                    _data->m_soc,
-                                                                                    bp_service->m_event_handlers[index].m_event_arg);
-                }
-            }
-            if(!bp_service->m_active_low_data_mode){
-                sm_bp_sync_info(bp_service, _id);
-            }
-        }
-    }else{	// Master
-        /// TODO: Handle after
-    }
-
 	if (!bp_service->m_bps[_id].m_is_connected
 			&& bp_service->m_bps[_id].m_data.m_soc >= 0) {
 		bp_service->m_bps[_id].m_is_connected = 1;
-		elapsed_timer_reset(&bp_service->m_bps[_id].m_timeout);
-		for (int index = 0; index < SM_SV_BP_EVENT_CB_MAX; index++) {
-			if (bp_service->m_event_handlers[index].m_event_cb
-					&& bp_service->m_event_handlers[index].m_event_cb->on_bp_update_data) {
-				bp_service->m_event_handlers[index].m_event_cb->on_bp_update_data(
-						_id, _data,
-						bp_service->m_event_handlers[index].m_event_arg);
-			}
-		}
+//		sm_bp_co_write_dev(bp_service->m_bp_co);
 	}
+
+
+
+//    if(!bp_service->m_auth){ // NOT master
+//        if(!bp_service->m_bps[_id].m_is_connected && bp_service->m_bps[_id].m_data.m_soc >= 0){
+//            bp_service->m_bps[_id].m_is_connected = 1;
+//            elapsed_timer_reset(&bp_service->m_bps[_id].m_timeout);
+//            for(int index = 0; index < SM_SV_BP_EVENT_CB_MAX; index++){
+//                if(bp_service->m_event_handlers[index].m_event_cb && bp_service->m_event_handlers[index].m_event_cb->on_bp_connected){
+//                    bp_service->m_event_handlers[index].m_event_cb->on_bp_connected(_id,
+//                                                                                    NULL,
+//                                                                                    _data->m_soc,
+//                                                                                    bp_service->m_event_handlers[index].m_event_arg);
+//                }
+//            }
+//            if(!bp_service->m_active_low_data_mode){
+//                sm_bp_sync_info(bp_service, _id);
+//            }
+//        }
+//    }else{	// Master
+//        /// TODO: Handle after
+//    }
+//
+//	if (!bp_service->m_bps[_id].m_is_connected
+//			&& bp_service->m_bps[_id].m_data.m_soc >= 0) {
+//		bp_service->m_bps[_id].m_is_connected = 1;
+//		elapsed_timer_reset(&bp_service->m_bps[_id].m_timeout);
+//		for (int index = 0; index < SM_SV_BP_EVENT_CB_MAX; index++) {
+//			if (bp_service->m_event_handlers[index].m_event_cb
+//					&& bp_service->m_event_handlers[index].m_event_cb->on_bp_update_data) {
+//				bp_service->m_event_handlers[index].m_event_cb->on_bp_update_data(
+//						_id, _data,
+//						bp_service->m_event_handlers[index].m_event_arg);
+//			}
+//		}
+//	}
 
 }
 
@@ -222,7 +230,7 @@ void sm_sv_bp_update_connect_state(int32_t _id, void *_arg) {
 
 }
 
-sm_sv_bp_t* sm_sv_bp_create(int32_t _bp_num, sm_co_t* _co, bool _auth_master, void* _auth_master_if){
+sm_sv_bp_t* sm_sv_bp_create(int32_t _bp_num, sm_co_t* _co, bool _auth_master, void* _auth_master_if, sm_bp_check_if_t* _if,void* drive_notify){
     if(_bp_num < 0 || !_co){
         LOG_ERR(TAG, "Created BP Service FAILURE, Parameter INVALID");
         return NULL;
@@ -266,20 +274,26 @@ sm_sv_bp_t* sm_sv_bp_create(int32_t _bp_num, sm_co_t* _co, bool _auth_master, vo
         return NULL;
     }
 
-    if(_auth_master){
-        g_sv_bp_default.m_auth = sm_bp_auth_create(sm_co_get_if(_co),
-        											g_sv_bp_default.m_bp_co,
-                                                   _auth_master_if,
-                                                   sm_bp_auth_event_handle,
-                                                   &g_sv_bp_default);
-    }
+    g_sv_bp_default.m_bp_check = sm_bp_check_init(g_sv_bp_default.m_bps, _if,drive_notify);
 
-    g_sv_bp_default.m_bp_retain = sm_bp_retain_create(g_sv_bp_default.m_bps, &g_sv_bp_default);
+        if(!g_sv_bp_default.m_bp_check){
+            return NULL;
+        }
 
-    if(!g_sv_bp_default.m_bp_retain){
-        LOG_ERR(TAG, "Created BP REATAIN DISCHARGER Service FAILURE, Could NOT create CANOPEN");
-        return NULL;
-    }
+//    if(_auth_master){
+//        g_sv_bp_default.m_auth = sm_bp_auth_create(sm_co_get_if(_co),
+//        											g_sv_bp_default.m_bp_co,
+//                                                   _auth_master_if,
+//                                                   sm_bp_auth_event_handle,
+//                                                   &g_sv_bp_default);
+//    }
+
+//    g_sv_bp_default.m_bp_retain = sm_bp_retain_create(g_sv_bp_default.m_bps, &g_sv_bp_default);
+//
+//    if(!g_sv_bp_default.m_bp_retain){
+//        LOG_ERR(TAG, "Created BP REATAIN DISCHARGER Service FAILURE, Could NOT create CANOPEN");
+//        return NULL;
+//    }
 
     return &g_sv_bp_default;
 }
@@ -547,16 +561,18 @@ int32_t sm_sv_bp_process(sm_sv_bp_t* _this){
     }
     sm_sv_bp_impl_t* this = _this;
 
-    if(_impl(_this)->m_auth){
-        sm_bp_auth_process(_impl(_this)->m_auth);
-    }
-    if(_impl(_this)->m_bp_retain){
-        sm_bp_retain_process(this->m_bp_retain);
-    }
+//    if(_impl(_this)->m_auth){
+//        sm_bp_auth_process(_impl(_this)->m_auth);
+//    }
+//    if(_impl(_this)->m_bp_retain){
+//        sm_bp_retain_process(this->m_bp_retain);
+//    }
 //    if(_impl(_this)->m_bp_co){
 //        sm_bp_co_process(this->m_bp_co);
 //    }
-
+    if(_impl(_this)->m_bp_check){
+    	sm_bp_check_process(_impl(_this)->m_bp_check);
+    }
     sm_bp_t* bp = NULL;
     for(int32_t index = 0; index < this->m_numb; index++){
         bp = &this->m_bps[index];
@@ -583,18 +599,18 @@ int32_t sm_sv_bp_process(sm_sv_bp_t* _this){
             }
         }
     }
+//
+////    if(!sm_bp_co_is_busy(this->m_bp_co) && !this->m_current_cmd && this->m_cmd_head != this->m_cmd_tail){
+//        this->m_current_cmd = &this->m_cmds[this->m_cmd_tail];
+//
+//        this->m_cmd_tail++;
+//        if(this->m_cmd_tail >= BP_CMD_QUEUE_SIZE){
+//            this->m_cmd_tail = 0;
+//        }
+//        LOG_DBG(TAG, "CURRENT_CMD: ID: %d, CMD: %d",this->m_current_cmd->m_id, this->m_current_cmd->m_cmd);
+//        /// Process CMD
+//        sm_bp_co_set_cmd(this->m_bp_co, this->m_current_cmd);
+//    }
 
-    if(!sm_bp_co_is_busy(this->m_bp_co) && !this->m_current_cmd && this->m_cmd_head != this->m_cmd_tail){
-        this->m_current_cmd = &this->m_cmds[this->m_cmd_tail];
-
-        this->m_cmd_tail++;
-        if(this->m_cmd_tail >= BP_CMD_QUEUE_SIZE){
-            this->m_cmd_tail = 0;
-        }
-        LOG_DBG(TAG, "CURRENT_CMD: ID: %d, CMD: %d",this->m_current_cmd->m_id, this->m_current_cmd->m_cmd);
-        /// Process CMD
-        sm_bp_co_set_cmd(this->m_bp_co, this->m_current_cmd);
-    }
-
-    return sm_sv_bp_check_err(this);
+    return 0;//sm_sv_bp_check_err(this);
 }                   

@@ -33,8 +33,8 @@ extern sci_uart_instance_ctrl_t g_io_uart_ctrl;
 extern const uart_cfg_t g_io_uart_cfg;
 extern const sci_uart_extended_cfg_t g_io_uart_cfg_extend;
 
-#ifndef uart_io_callback
-void uart_io_callback(uart_callback_args_t *p_args);
+#ifndef uart_callback
+void uart_callback(uart_callback_args_t *p_args);
 #endif
 /** CAN on CAN Instance. */
 extern const can_instance_t g_can0;

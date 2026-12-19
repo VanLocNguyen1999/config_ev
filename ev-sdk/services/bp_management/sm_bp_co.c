@@ -74,7 +74,7 @@ uint8_t test_can = 0;
 static void sm_bp_co_extract_pdo(sm_bp_co_impl_t* _this, uint32_t _cob_id, uint8_t* _data){
     uint32_t cob_id = _cob_id & 0xFFFFFF80;
     uint8_t node_id = (uint8_t) (_cob_id & 0x7F);
-    uint8_t bp_id = node_id - BP_NODE_ID_OFFSET;
+    uint8_t bp_id = node_id - 4;
     
     if(bp_id >= _this->m_bp_numb){
         return;
@@ -115,6 +115,10 @@ static void sm_bp_co_extract_pdo(sm_bp_co_impl_t* _this, uint32_t _cob_id, uint8
             CO_memcpy((uint8_t*)(bp->m_data.m_cellVols + 12), _data, 8);
             bp->m_data_count++;
             break;
+//        case BP_CELLS_VOL_17_TO_20:
+//            CO_memcpy((uint8_t*)(bp->m_data.m_cellVols + 16), _data, 8);
+//            bp->m_data_count++;
+//            break;
         case BP_TEMP_TPDO_COBID:
             CO_memcpy(bp->m_data.m_temps, _data, 6);
             bp->m_data_count++;
@@ -126,24 +130,8 @@ static void sm_bp_co_extract_pdo(sm_bp_co_impl_t* _this, uint32_t _cob_id, uint8
             bp->m_data.m_active_mode = (uint8_t)_data[4];
             bp->m_data.m_block_mode = _data[5];
             bp->m_data.m_cycle_decimal = _data[6];
+            bp->m_data.m_type  = (_data[7] >> 5) & 0x01;
             bp->m_data_count++;
-
-            BP_STATE bp_state = _data[7];
-            if(bp->m_retain_st != BP_ACTIVE_RETAIN){
-
-    			switch (bp_state) {
-
-    				case 0:
-    					bp->m_retain_st = BP_NO_SUPPORT_RETAIN;
-    					break;
-    				case BP_ST_RETAIN_DISCHARGE:
-    					bp->m_retain_st = BP_ENABLE_RETAIN;
-    					break;
-    				default:
-    					bp->m_retain_st = BP_SUPPORT_RETAIN;
-    					break;
-    			}
-            }
 
             break;
         default:
@@ -340,14 +328,16 @@ int32_t sm_bp_co_read_dev(sm_bp_co_t* _this){
                                     sm_co_bp_sdo_cb,
                                     _this);
 }
-
+#define EV_BP_SN_DEFAULT "CM001"
 int32_t sm_bp_co_write_dev(sm_bp_co_t* _this){
+
+	memcpy(_impl(_this)->m_cmd->m_data,EV_BP_SN_DEFAULT,sizeof(EV_BP_SN_DEFAULT));
     return sm_co_sdo_client_send(_impl(_this)->m_co,
-                                 BMS_VEHICLE_SN_INDEX,
-                                 BMS_MATTED_DEV_SUB_INDEX,
-                                 _impl(_this)->m_cmd->m_id + BP_NODE_ID_OFFSET,
+    							BMS_MANU_INDEX,
+								BMS_SN_SUB_INDEX,
+                                 8,
                                  _impl(_this)->m_cmd->m_data,
-                                 BP_DEVICE_SN_SIZE,
+								 sizeof(EV_BP_SN_DEFAULT),
                                  SDO_WRITE_OBJ_TIMEOUT_MS,
                                  sm_co_bp_sdo_cb,
                                  _this);

@@ -10,6 +10,7 @@ extern "C" {
 #include "sm_co_if.h"
 #include "sm_bp_auth.h"
 #include "sm_core_co.h"
+#include "sm_bp_check.h"
 
 #define SM_SV_BP_NUMBER_DEFAULT SM_BP_NUMBER_DEFAULT
 
@@ -17,8 +18,7 @@ extern "C" {
 
 typedef void sm_sv_bp_t;
 
-sm_sv_bp_t* sm_sv_bp_create(int32_t _bp_num, sm_co_t* _co, bool _auth_master, void* _auth_master_if);
-
+sm_sv_bp_t* sm_sv_bp_create(int32_t _bp_num, sm_co_t* _co, bool _auth_master, void* _auth_master_if, sm_bp_check_if_t* _if,void* drive_notify);
 int32_t sm_sv_bp_destroy(sm_sv_bp_t* _this);
 
 int32_t sm_sv_bp_reg_event(sm_sv_bp_t* _this, const sm_sv_bp_event_cb_t* _event_cb_fn, void* _arg);

@@ -164,19 +164,7 @@ void sm_pmu_bpm_handle_on_connected(int32_t _id, const char* _sn, int32_t _soc, 
     }
 
     int32_t bp_retain = sm_bp_deactive_retain((sm_bp_retain_t*) sm_sv_bp_retain_get_obj(pmu_bpm->m_bpm),
-    											(uint8_t) _id) ;
-	if( bp_retain == 0){
-
-		sm_sv_discharger_resume(g_pmu_app->m_discharger_service);
-		sm_sv_discharger_set_sw_state(g_pmu_app->m_discharger_service,ACTIVE);
-	}
-
-	if (bp_retain == 0
-			&& (get_ev_io_state(&g_pmu_app->m_ev_io_service->m_key) == ACTIVE)
-			&& (g_pmu_app->m_ev_io_service->m_parking.state == INACTIVE)) {
-
-		sm_stm_set_event(PMU_STM_EVENT_ENTER_RUNNING_MODE);
-	}
+    											(uint8_t) _id);
 }
 
 void sm_pmu_bpm_on_disconnected(int32_t _id, const char * _sn, void *_arg){
@@ -189,22 +177,6 @@ void sm_pmu_bpm_on_disconnected(int32_t _id, const char * _sn, void *_arg){
     if(pmu_bpm->m_auth_id_in_process == AUTH_BP_ID_FULL){
         pmu_bpm->m_auth_id_in_process = _id;
     }
-
-    int32_t bp_discharger = sm_sv_get_discharger_bp_num(g_pmu_app->m_discharger_service);
-    int32_t bp_retain = sm_bp_active_retain((sm_bp_retain_t*) sm_sv_bp_retain_get_obj(pmu_bpm->m_bpm),
-    											(uint8_t) _id) ;
-    if (bp_retain > 0) {
-
-        if (bp_discharger == 0) {
-        	pmu_bpm->m_first_bp_found = false;
-        	sm_sv_discharger_pause(g_pmu_app->m_discharger_service);
-        } else {
-            sm_sv_discharger_set_sw_state(&g_pmu_app->m_discharger_service,INACTIVE);
-        }
-
-        sm_stm_set_event(PMU_STM_EVENT_ENTER_POWER_LIMIT_MODE);
-    }
-
 }
 
 void sm_pmu_bpm_on_update_data(int32_t _id, const sm_bp_data_t* _bp_data, void* _arg){
@@ -296,37 +268,6 @@ void sm_pmu_bpm_first_bp_auth(void *_arg) {
 
 void sm_pmu_bpm_handle_process(void* _arg){
 
-    sm_pmu_app_t* app = (sm_pmu_app_t*) _arg;
-    uint8_t pmu_stm = (uint8_t)sm_stm_get_current_state(app->m_pmu_stm);
-    sm_pmu_bpm_handle_t* pmu_bpm = &g_pmu_bpm_handle;
-
-    if(!pmu_bpm || (pmu_stm == PMU_STM_SLEEP)){
-        return;
-    }
-
-    if(!pmu_bpm->m_first_bp_found && elapsed_timer_get_remain(&pmu_bpm->m_timeout)){
-        return;
-    }
-    if(pmu_bpm->m_auth_id_in_process >= 0 && sm_sv_bp_is_authenticating(pmu_bpm->m_bpm, pmu_bpm->m_auth_id_in_process)){
-        return;
-    }
-    if(pmu_bpm->m_first_bp_id > 0){
-        return;
-    }
-
-    if(sm_pmu_bpm_find_next_bp_auth(pmu_bpm) < 0){
-        return;
-    }
-    int32_t bp_discharger = sm_sv_get_discharger_bp_num(g_pmu_app->m_discharger_service);
-    if(!pmu_bpm->m_first_bp_found){
-       	pmu_bpm->m_retry++;
-        	if(pmu_bpm->m_retry > SM_BP_NUMBER_DEFAULT && bp_discharger != 0){
-        		pmu_bpm->m_first_bp_found = true;
-        	}
-        sm_sv_first_bp_auth(pmu_bpm->m_bpm, pmu_bpm->m_auth_id_in_process, sm_pmu_bpm_auth_handle, pmu_bpm);
-    }
-    else{
-        sm_sv_bp_auth(pmu_bpm->m_bpm, pmu_bpm->m_auth_id_in_process, sm_pmu_bpm_auth_handle, pmu_bpm);
-    }
+	(void)_arg;
 }
 
